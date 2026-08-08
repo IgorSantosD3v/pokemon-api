@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pokemon-api
+  labels:
+    app: pokemon-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pokemon-api
+  template:
+    metadata:
+      labels:
+        app: pokemon-api
+    spec:
+      containers:
+        - name: pokemon-api
+          image: ghcr.io/OWNER/pokemon-api:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: "sqlite:///./pokemons.db"
+            - name: REDIS_HOST
+              value: "redis"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: KAFKA_SERVER
+              value: "kafka:9092"
+            - name: ELASTICSEARCH_URL
+              value: "http://elasticsearch:9200"
+            - name: ELASTICSEARCH_INDEX
+              value: "pokemons-logs"
+            - name: MEU_USUARIO
+              valueFrom:
+                secretKeyRef:
+                  name: pokemon-api-credentials
+                  key: usuario
+            - name: MINHA_SENHA
+              valueFrom:
+                secretKeyRef:
+                  name: pokemon-api-credentials
+                  key: senha
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
